@@ -56,8 +56,8 @@ fun PanelScreen() {
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT,
                         )
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
+                        this.settings.javaScriptEnabled = true
+                        this.settings.domStorageEnabled = true
                         webViewClient = WebViewClient()
                         loadUrl(base)
                     }
