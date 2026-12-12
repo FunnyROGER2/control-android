@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Control</string>
+    <string name="widget_title">Control</string>
+    <string name="widget_description">Быстрые кнопки Keenetic Control</string>
+</resources>
