@@ -32,19 +32,56 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Build release APK (signed with CI debug key for sideload)
+      - name: Restore release keystore cache
+        id: keystore-cache
+        uses: actions/cache@v4
+        with:
+          path: app/ci-release.jks
+          key: control-android-release-keystore-v1
+
+      - name: Prepare signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          keytool -genkeypair -v \
-            -keystore app/ci-release.jks \
-            -alias control \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass android -keypass android \
-            -dname "CN=Control Android CI, O=FunnyROGER, C=RU"
+          set -euo pipefail
+          if [ -n "${KEYSTORE_BASE64:-}" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > app/ci-release.jks
+            echo "Using ANDROID_KEYSTORE_BASE64 secret"
+            {
+              echo "STORE_PASSWORD=${KEYSTORE_PASSWORD}"
+              echo "KEY_ALIAS=${KEY_ALIAS:-control}"
+              echo "KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            } >> "$GITHUB_ENV"
+          else
+            if [ ! -f app/ci-release.jks ]; then
+              keytool -genkeypair -v \
+                -keystore app/ci-release.jks \
+                -storetype JKS \
+                -alias control \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -storepass android -keypass android \
+                -dname "CN=Control Android CI, O=FunnyROGER, C=RU"
+              echo "Generated new CI keystore (will be cached)"
+            else
+              echo "Reusing cached CI keystore"
+            fi
+            {
+              echo "STORE_PASSWORD=android"
+              echo "KEY_ALIAS=control"
+              echo "KEY_PASSWORD=android"
+            } >> "$GITHUB_ENV"
+          fi
+
+      - name: Build release APK
+        run: |
           ./gradlew :app:assembleRelease --no-daemon \
             -Pandroid.injected.signing.store.file=$PWD/app/ci-release.jks \
-            -Pandroid.injected.signing.store.password=android \
-            -Pandroid.injected.signing.key.alias=control \
-            -Pandroid.injected.signing.key.password=android
+            -Pandroid.injected.signing.store.password="$STORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
 
       - name: Resolve version
         id: ver

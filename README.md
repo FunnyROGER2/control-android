@@ -7,15 +7,14 @@
 - Главный экран — нативные кнопки (Xray, Bridge, NFQWS, Services)
 - Вкладка «Панель» — WebView на `http://<router>:8788`
 - Настройки — base URL и **два независимых списка** видимых кнопок (приложение / виджет); по умолчанию все
-- Виджет — до 16 кнопок по выбранному набору
+- Виджет — вертикальный список кнопок с группами по цвету, иконками и подтверждением
 - Доступ: проверка `GET /health` (нужен Wi‑Fi роутера). На сервере включите `TRUST_LAN=1`
 
 ## Установка через Komi Store
 
 1. Установите [Komi Store](https://f-droid.org/packages/zed.rainxch.githubstore/)
-2. Войдите в GitHub (OAuth / device flow) или добавьте PAT с доступом к этому **приватному** репозиторию
-3. Найдите репозиторий `FunnyROGER2/control-android` (или вставьте URL) → Install latest release
-4. Для обновлений привяжите установленное приложение к репо (Link / Track)
+2. Найдите репозиторий `FunnyROGER2/control-android` (или вставьте URL) → Install latest release
+3. Для обновлений привяжите установленное приложение к репо (Link / Track)
 
 Релизы публикуются как GitHub Releases с прикреплённым `.apk`.
 
@@ -30,9 +29,14 @@
 
 CI: GitHub Actions `.github/workflows/release.yml` — по тегу `v*` или `workflow_dispatch`.
 
-Подпись: сейчас release APK **unsigned** (удобно для sideload через Komi после ручной подписи debug-ключом или установки через `adb install` с выравниванием). Для воспроизводимых обновлений добавьте secrets `ANDROID_KEYSTORE_*` и шаг `sign`.
+Подпись: CI подписывает APK. Для стабильных обновлений без переустановки задайте secrets:
 
-> На практике для sideload без Play Store обычно собирают **signed** APK. Первый релиз можно подписать debug-ключом в CI — см. workflow ниже при необходимости.
+- `ANDROID_KEYSTORE_BASE64` — keystore в base64 (`base64 -w0 release.jks`)
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+Без secrets CI держит keystore в Actions cache (ключ `control-android-release-keystore-v1`).
 
 ## Настройка роутера
 

@@ -6,7 +6,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
@@ -14,6 +13,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import ru.control.android.ActionGroup
+import ru.control.android.ControlAction
 import ru.control.android.ControlApp
 import ru.control.android.MainActivity
 import ru.control.android.R
@@ -27,11 +29,11 @@ class ControlWidgetProvider : AppWidgetProvider() {
         CoroutineScope(Dispatchers.IO).launch {
             val settings = ControlApp.instance.prefs.settings.first()
             ControlApp.instance.cachedBaseUrl = settings.baseUrl
-            val empty = settings.widgetActions().isEmpty()
-            appWidgetIds.forEach { id ->
-                val views = buildViews(context, id, empty)
-                appWidgetManager.updateAppWidget(id, views)
-                appWidgetManager.notifyAppWidgetViewDataChanged(id, R.id.widget_list)
+            val actions = settings.widgetActions()
+            withContext(Dispatchers.Main) {
+                appWidgetIds.forEach { id ->
+                    appWidgetManager.updateAppWidget(id, buildViews(context, actions))
+                }
             }
         }
     }
@@ -50,7 +52,7 @@ class ControlWidgetProvider : AppWidgetProvider() {
             context.sendBroadcast(intent)
         }
 
-        private fun buildViews(context: Context, appWidgetId: Int, empty: Boolean): RemoteViews {
+        private fun buildViews(context: Context, actions: List<ControlAction>): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_control)
             val openApp = PendingIntent.getActivity(
                 context,
@@ -59,36 +61,49 @@ class ControlWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             views.setOnClickPendingIntent(R.id.widget_title, openApp)
+            views.removeAllViews(R.id.widget_items)
 
-            if (empty) {
-                views.setViewVisibility(R.id.widget_list, View.GONE)
+            if (actions.isEmpty()) {
+                views.setViewVisibility(R.id.widget_items, View.GONE)
                 views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
                 return views
             }
 
-            views.setViewVisibility(R.id.widget_list, View.VISIBLE)
+            views.setViewVisibility(R.id.widget_items, View.VISIBLE)
             views.setViewVisibility(R.id.widget_empty, View.GONE)
 
-            val serviceIntent = Intent(context, ControlWidgetService::class.java).apply {
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
-            }
-            views.setRemoteAdapter(R.id.widget_list, serviceIntent)
-            views.setEmptyView(R.id.widget_list, R.id.widget_empty)
+            ActionGroup.entries.forEach { group ->
+                val groupActions = actions.filter { it.group == group }
+                if (groupActions.isEmpty()) return@forEach
 
-            val templateFlags = PendingIntent.FLAG_UPDATE_CURRENT or
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    PendingIntent.FLAG_MUTABLE
-                } else {
-                    0
+                val header = RemoteViews(context.packageName, R.layout.widget_item_header)
+                header.setTextViewText(R.id.header_title, group.title)
+                header.setInt(R.id.header_stripe, "setBackgroundColor", group.colorArgb.toInt())
+                views.addView(R.id.widget_items, header)
+
+                groupActions.forEach { action ->
+                    val row = RemoteViews(context.packageName, R.layout.widget_item_action)
+                    row.setTextViewText(R.id.action_label, action.label)
+                    row.setImageViewResource(R.id.action_icon, action.actionIconRes())
+                    row.setInt(R.id.action_stripe, "setBackgroundColor", action.group.colorArgb.toInt())
+                    val confirmFlags = PendingIntent.FLAG_UPDATE_CURRENT or
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                            PendingIntent.FLAG_IMMUTABLE
+                        } else {
+                            0
+                        }
+                    val pi = PendingIntent.getActivity(
+                        context,
+                        action.ordinal + 200,
+                        Intent(context, ConfirmActionActivity::class.java).apply {
+                            putExtra(ConfirmActionActivity.EXTRA_ACTION_ID, action.id)
+                        },
+                        confirmFlags,
+                    )
+                    row.setOnClickPendingIntent(R.id.action_root, pi)
+                    views.addView(R.id.widget_items, row)
                 }
-            val template = PendingIntent.getActivity(
-                context,
-                appWidgetId,
-                Intent(context, ConfirmActionActivity::class.java),
-                templateFlags,
-            )
-            views.setPendingIntentTemplate(R.id.widget_list, template)
+            }
             return views
         }
     }

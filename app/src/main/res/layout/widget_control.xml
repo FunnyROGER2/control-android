@@ -17,14 +17,12 @@
         android:textSize="14sp"
         android:textStyle="bold" />
 
-    <ListView
-        android:id="@+id/widget_list"
+    <LinearLayout
+        android:id="@+id/widget_items"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:divider="@android:color/transparent"
-        android:dividerHeight="4dp"
-        android:scrollbars="vertical" />
+        android:orientation="vertical" />
 
     <TextView
         android:id="@+id/widget_empty"
