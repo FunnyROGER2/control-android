@@ -47,22 +47,24 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > app/ci-release.p12
           STORE_PASSWORD="${KEYSTORE_PASSWORD}"
           KEY_PASSWORD="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
-          if [ -n "${KEY_ALIAS:-}" ]; then
-            RESOLVED_ALIAS="$KEY_ALIAS"
-          else
-            RESOLVED_ALIAS=$(keytool -list -keystore app/ci-release.p12 -storepass "$STORE_PASSWORD" -storetype PKCS12 \
-              | sed -n 's/^Alias name: //p' | head -n1)
-          fi
+          keytool -list -keystore app/ci-release.p12 -storepass "$STORE_PASSWORD" -storetype PKCS12
+          RESOLVED_ALIAS=$(keytool -list -keystore app/ci-release.p12 -storepass "$STORE_PASSWORD" -storetype PKCS12 \
+            | sed -n 's/^Alias name: //p' | head -n1 | tr -d '\r')
           if [ -z "$RESOLVED_ALIAS" ]; then
-            echo "Could not resolve key alias" >&2
-            keytool -list -keystore app/ci-release.p12 -storepass "$STORE_PASSWORD" -storetype PKCS12 || true
+            echo "Could not resolve key alias from PKCS12" >&2
             exit 1
           fi
-          echo "Using key alias: $RESOLVED_ALIAS"
+          # Normalize to JKS with a stable alias Gradle always understands.
+          keytool -importkeystore -noprompt \
+            -srckeystore app/ci-release.p12 -srcstoretype PKCS12 -srcstorepass "$STORE_PASSWORD" \
+            -srcalias "$RESOLVED_ALIAS" \
+            -destkeystore app/ci-release.jks -deststoretype JKS -deststorepass "$STORE_PASSWORD" \
+            -destalias control -destkeypass "$KEY_PASSWORD"
+          echo "Imported PKCS12 alias '$RESOLVED_ALIAS' as JKS alias 'control'"
           {
-            echo "STORE_FILE=$PWD/app/ci-release.p12"
+            echo "STORE_FILE=$PWD/app/ci-release.jks"
             echo "STORE_PASSWORD=$STORE_PASSWORD"
-            echo "KEY_ALIAS=$RESOLVED_ALIAS"
+            echo "KEY_ALIAS=control"
             echo "KEY_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_ENV"
 
