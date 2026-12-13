@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.control.android.ActionGroup
+import ru.control.android.ActionKind
 import ru.control.android.ControlAction
 import ru.control.android.ControlApp
 import ru.control.android.MainActivity
@@ -26,14 +27,36 @@ class ControlWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
+        val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
-            val settings = ControlApp.instance.prefs.settings.first()
-            ControlApp.instance.cachedBaseUrl = settings.baseUrl
-            val actions = settings.widgetActions()
-            withContext(Dispatchers.Main) {
-                appWidgetIds.forEach { id ->
-                    appWidgetManager.updateAppWidget(id, buildViews(context, actions))
+            try {
+                val actions = try {
+                    val settings = ControlApp.instance.prefs.settings.first()
+                    ControlApp.instance.cachedBaseUrl = settings.baseUrl
+                    settings.widgetActions()
+                } catch (_: Exception) {
+                    ControlAction.entries
                 }
+                val views = buildViews(context.applicationContext, actions)
+                withContext(Dispatchers.Main) {
+                    appWidgetIds.forEach { id ->
+                        appWidgetManager.updateAppWidget(id, views)
+                    }
+                }
+            } catch (_: Exception) {
+                val fallback = RemoteViews(context.packageName, R.layout.widget_control).apply {
+                    setTextViewText(R.id.widget_title, context.getString(R.string.widget_title))
+                    setViewVisibility(R.id.widget_items, View.GONE)
+                    setViewVisibility(R.id.widget_empty, View.VISIBLE)
+                    setTextViewText(R.id.widget_empty, "Ошибка виджета. Откройте приложение.")
+                }
+                withContext(Dispatchers.Main) {
+                    appWidgetIds.forEach { id ->
+                        appWidgetManager.updateAppWidget(id, fallback)
+                    }
+                }
+            } finally {
+                pending.finish()
             }
         }
     }
@@ -50,6 +73,14 @@ class ControlWidgetProvider : AppWidgetProvider() {
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
             }
             context.sendBroadcast(intent)
+        }
+
+        private fun kindGlyph(kind: ActionKind): String = when (kind) {
+            ActionKind.START -> "▶"
+            ActionKind.STOP -> "■"
+            ActionKind.RESTART -> "↻"
+            ActionKind.APPLY -> "✓"
+            ActionKind.OTHER -> "•"
         }
 
         private fun buildViews(context: Context, actions: List<ControlAction>): RemoteViews {
@@ -83,8 +114,8 @@ class ControlWidgetProvider : AppWidgetProvider() {
 
                 groupActions.forEach { action ->
                     val row = RemoteViews(context.packageName, R.layout.widget_item_action)
+                    row.setTextViewText(R.id.action_kind, kindGlyph(action.kind))
                     row.setTextViewText(R.id.action_label, action.label)
-                    row.setImageViewResource(R.id.action_icon, action.actionIconRes())
                     row.setInt(R.id.action_stripe, "setBackgroundColor", action.group.colorArgb.toInt())
                     val confirmFlags = PendingIntent.FLAG_UPDATE_CURRENT or
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {

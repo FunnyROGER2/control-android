@@ -13,7 +13,7 @@
         android:layout_height="wrap_content"
         android:paddingBottom="6dp"
         android:text="@string/widget_title"
-        android:textColor="@color/widget_text"
+        android:textColor="#FFFFFF"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -39,7 +39,7 @@
         android:layout_weight="1"
         android:gravity="center"
         android:text="@string/widget_empty"
-        android:textColor="@color/widget_text_muted"
+        android:textColor="#CCFFFFFF"
         android:textSize="12sp"
         android:visibility="gone" />
 </LinearLayout>

@@ -8,28 +8,25 @@
     android:gravity="center_vertical"
     android:minHeight="40dp"
     android:orientation="horizontal"
+    android:paddingStart="0dp"
     android:paddingEnd="10dp"
-    android:paddingTop="6dp"
-    android:paddingBottom="6dp">
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
 
-    <FrameLayout
+    <TextView
+        android:id="@+id/action_stripe"
         android:layout_width="4dp"
-        android:layout_height="28dp"
-        android:layout_marginEnd="10dp">
+        android:layout_height="24dp"
+        android:layout_marginEnd="10dp"
+        android:background="#FFFFFF" />
 
-        <TextView
-            android:id="@+id/action_stripe"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="#FFFFFF" />
-    </FrameLayout>
-
-    <ImageView
-        android:id="@+id/action_icon"
-        android:layout_width="20dp"
-        android:layout_height="20dp"
-        android:layout_marginEnd="8dp"
-        android:contentDescription="@null" />
+    <TextView
+        android:id="@+id/action_kind"
+        android:layout_width="24dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="@color/widget_text"
+        android:textSize="14sp" />
 
     <TextView
         android:id="@+id/action_label"
