@@ -29,14 +29,9 @@
 
 CI: GitHub Actions `.github/workflows/release.yml` — по тегу `v*` или `workflow_dispatch`.
 
-Подпись: CI подписывает APK. Для стабильных обновлений без переустановки задайте secrets:
-
-- `ANDROID_KEYSTORE_BASE64` — keystore в base64 (`base64 -w0 release.jks`)
-- `ANDROID_KEYSTORE_PASSWORD`
-- `ANDROID_KEY_ALIAS`
-- `ANDROID_KEY_PASSWORD`
-
-Без secrets CI держит keystore в Actions cache (ключ `control-android-release-keystore-v1`).
+Подпись: CI подписывает APK одним и тем же keystore из secrets
+(`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+`ANDROID_KEY_PASSWORD`), чтобы обновления ставились поверх без удаления.
 
 ## Настройка роутера
 

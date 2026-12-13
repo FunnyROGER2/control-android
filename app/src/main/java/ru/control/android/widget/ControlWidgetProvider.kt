@@ -14,13 +14,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import ru.control.android.ActionGroup
 import ru.control.android.ActionKind
 import ru.control.android.ControlAction
 import ru.control.android.ControlApp
 import ru.control.android.MainActivity
 import ru.control.android.R
 
+/**
+ * Static RemoteViews buttons only — no ListView / addView / vector ImageViews.
+ * Those crash on many launchers with "Can't load widget".
+ */
 class ControlWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(
         context: Context,
@@ -28,31 +31,21 @@ class ControlWidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray,
     ) {
         val pending = goAsync()
+        val appCtx = context.applicationContext
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val actions = try {
-                    val settings = ControlApp.instance.prefs.settings.first()
-                    ControlApp.instance.cachedBaseUrl = settings.baseUrl
-                    settings.widgetActions()
-                } catch (_: Exception) {
-                    ControlAction.entries
-                }
-                val views = buildViews(context.applicationContext, actions)
+                val actions = loadActions()
+                val views = buildViews(appCtx, actions)
                 withContext(Dispatchers.Main) {
                     appWidgetIds.forEach { id ->
                         appWidgetManager.updateAppWidget(id, views)
                     }
                 }
             } catch (_: Exception) {
-                val fallback = RemoteViews(context.packageName, R.layout.widget_control).apply {
-                    setTextViewText(R.id.widget_title, context.getString(R.string.widget_title))
-                    setViewVisibility(R.id.widget_items, View.GONE)
-                    setViewVisibility(R.id.widget_empty, View.VISIBLE)
-                    setTextViewText(R.id.widget_empty, "Ошибка виджета. Откройте приложение.")
-                }
+                val views = buildViews(appCtx, emptyList())
                 withContext(Dispatchers.Main) {
                     appWidgetIds.forEach { id ->
-                        appWidgetManager.updateAppWidget(id, fallback)
+                        appWidgetManager.updateAppWidget(id, views)
                     }
                 }
             } finally {
@@ -62,6 +55,13 @@ class ControlWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        private val SLOT_IDS = intArrayOf(
+            R.id.btn_0, R.id.btn_1, R.id.btn_2, R.id.btn_3,
+            R.id.btn_4, R.id.btn_5, R.id.btn_6, R.id.btn_7,
+            R.id.btn_8, R.id.btn_9, R.id.btn_10, R.id.btn_11,
+            R.id.btn_12, R.id.btn_13, R.id.btn_14, R.id.btn_15,
+        )
+
         fun requestUpdate(context: Context) {
             val mgr = AppWidgetManager.getInstance(context)
             val ids = mgr.getAppWidgetIds(
@@ -75,64 +75,67 @@ class ControlWidgetProvider : AppWidgetProvider() {
             context.sendBroadcast(intent)
         }
 
+        private suspend fun loadActions(): List<ControlAction> {
+            return try {
+                val settings = ControlApp.instance.prefs.settings.first()
+                ControlApp.instance.cachedBaseUrl = settings.baseUrl
+                settings.widgetActions()
+            } catch (_: Exception) {
+                ControlAction.entries
+            }
+        }
+
         private fun kindGlyph(kind: ActionKind): String = when (kind) {
-            ActionKind.START -> "▶"
-            ActionKind.STOP -> "■"
-            ActionKind.RESTART -> "↻"
-            ActionKind.APPLY -> "✓"
-            ActionKind.OTHER -> "•"
+            ActionKind.START -> "▶ "
+            ActionKind.STOP -> "■ "
+            ActionKind.RESTART -> "↻ "
+            ActionKind.APPLY -> "✓ "
+            ActionKind.OTHER -> "• "
         }
 
         private fun buildViews(context: Context, actions: List<ControlAction>): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_control)
-            val openApp = PendingIntent.getActivity(
-                context,
-                0,
-                Intent(context, MainActivity::class.java),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            val openFlags = PendingIntent.FLAG_UPDATE_CURRENT or
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    PendingIntent.FLAG_IMMUTABLE
+                } else {
+                    0
+                }
+            views.setOnClickPendingIntent(
+                R.id.widget_title,
+                PendingIntent.getActivity(
+                    context,
+                    0,
+                    Intent(context, MainActivity::class.java),
+                    openFlags,
+                ),
             )
-            views.setOnClickPendingIntent(R.id.widget_title, openApp)
-            views.removeAllViews(R.id.widget_items)
 
             if (actions.isEmpty()) {
-                views.setViewVisibility(R.id.widget_items, View.GONE)
                 views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
+                SLOT_IDS.forEach { views.setViewVisibility(it, View.GONE) }
                 return views
             }
 
-            views.setViewVisibility(R.id.widget_items, View.VISIBLE)
             views.setViewVisibility(R.id.widget_empty, View.GONE)
-
-            ActionGroup.entries.forEach { group ->
-                val groupActions = actions.filter { it.group == group }
-                if (groupActions.isEmpty()) return@forEach
-
-                val header = RemoteViews(context.packageName, R.layout.widget_item_header)
-                header.setTextViewText(R.id.header_title, group.title)
-                header.setInt(R.id.header_stripe, "setBackgroundColor", group.colorArgb.toInt())
-                views.addView(R.id.widget_items, header)
-
-                groupActions.forEach { action ->
-                    val row = RemoteViews(context.packageName, R.layout.widget_item_action)
-                    row.setTextViewText(R.id.action_kind, kindGlyph(action.kind))
-                    row.setTextViewText(R.id.action_label, action.label)
-                    row.setInt(R.id.action_stripe, "setBackgroundColor", action.group.colorArgb.toInt())
-                    val confirmFlags = PendingIntent.FLAG_UPDATE_CURRENT or
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                            PendingIntent.FLAG_IMMUTABLE
-                        } else {
-                            0
-                        }
+            SLOT_IDS.forEachIndexed { index, viewId ->
+                if (index < actions.size) {
+                    val action = actions[index]
+                    views.setViewVisibility(viewId, View.VISIBLE)
+                    views.setTextViewText(viewId, kindGlyph(action.kind) + action.label)
+                    views.setInt(viewId, "setBackgroundColor", action.group.colorArgb.toInt())
+                    views.setTextColor(viewId, 0xFFFFFFFF.toInt())
                     val pi = PendingIntent.getActivity(
                         context,
                         action.ordinal + 200,
                         Intent(context, ConfirmActionActivity::class.java).apply {
                             putExtra(ConfirmActionActivity.EXTRA_ACTION_ID, action.id)
                         },
-                        confirmFlags,
+                        openFlags,
                     )
-                    row.setOnClickPendingIntent(R.id.action_root, pi)
-                    views.addView(R.id.widget_items, row)
+                    views.setOnClickPendingIntent(viewId, pi)
+                } else {
+                    views.setViewVisibility(viewId, View.GONE)
                 }
             }
             return views
