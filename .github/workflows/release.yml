@@ -48,8 +48,9 @@ jobs:
           STORE_PASSWORD="${KEYSTORE_PASSWORD}"
           KEY_PASSWORD="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
           keytool -list -keystore app/ci-release.p12 -storepass "$STORE_PASSWORD" -storetype PKCS12
+          # Non-verbose list prints: "<alias>, <date>, PrivateKeyEntry,"
           RESOLVED_ALIAS=$(keytool -list -keystore app/ci-release.p12 -storepass "$STORE_PASSWORD" -storetype PKCS12 \
-            | sed -n 's/^Alias name: //p' | head -n1 | tr -d '\r')
+            | awk -F', ' '/PrivateKeyEntry/ { print $1; exit }' | tr -d '\r')
           if [ -z "$RESOLVED_ALIAS" ]; then
             echo "Could not resolve key alias from PKCS12" >&2
             exit 1
