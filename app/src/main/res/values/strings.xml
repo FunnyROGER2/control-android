@@ -3,4 +3,10 @@
     <string name="app_name">Control</string>
     <string name="widget_title">Control</string>
     <string name="widget_description">Быстрые кнопки Keenetic Control</string>
+    <string name="widget_empty">Нет кнопок. Включите их в настройках приложения.</string>
+    <string name="confirm_title">Подтверждение</string>
+    <string name="confirm_message">Выполнить «%1$s»?</string>
+    <string name="confirm_run">Выполнить</string>
+    <string name="confirm_cancel">Отмена</string>
+    <string name="confirm_running">Выполняется…</string>
 </resources>

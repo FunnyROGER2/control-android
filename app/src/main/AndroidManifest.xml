@@ -25,6 +25,13 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".widget.ConfirmActionActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Control.ConfirmDialog" />
+
         <receiver
             android:name=".widget.ControlWidgetProvider"
             android:exported="true"
@@ -37,12 +44,9 @@
                 android:resource="@xml/control_widget_info" />
         </receiver>
 
-        <receiver
-            android:name=".widget.WidgetActionReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="ru.control.android.widget.RUN_ACTION" />
-            </intent-filter>
-        </receiver>
+        <service
+            android:name=".widget.ControlWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
     </application>
 </manifest>

@@ -13,7 +13,7 @@ class ControlApp : Application() {
         instance = this
         prefs = ActionsPreferences(this)
         api = ControlApi {
-            // Prefer last cached URL; WidgetActionReceiver updates cache before calls.
+            // Prefer last cached URL; widget / screens refresh cache before calls.
             cachedBaseUrl
         }
     }

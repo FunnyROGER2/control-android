@@ -6,14 +6,16 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import ru.control.android.ControlAction
 import ru.control.android.ControlApp
+import ru.control.android.MainActivity
 import ru.control.android.R
 
 class ControlWidgetProvider : AppWidgetProvider() {
@@ -25,22 +27,16 @@ class ControlWidgetProvider : AppWidgetProvider() {
         CoroutineScope(Dispatchers.IO).launch {
             val settings = ControlApp.instance.prefs.settings.first()
             ControlApp.instance.cachedBaseUrl = settings.baseUrl
-            val actions = settings.widgetActions()
+            val empty = settings.widgetActions().isEmpty()
             appWidgetIds.forEach { id ->
-                val views = buildViews(context, actions)
+                val views = buildViews(context, id, empty)
                 appWidgetManager.updateAppWidget(id, views)
+                appWidgetManager.notifyAppWidgetViewDataChanged(id, R.id.widget_list)
             }
         }
     }
 
     companion object {
-        private val SLOT_IDS = intArrayOf(
-            R.id.btn_0, R.id.btn_1, R.id.btn_2, R.id.btn_3,
-            R.id.btn_4, R.id.btn_5, R.id.btn_6, R.id.btn_7,
-            R.id.btn_8, R.id.btn_9, R.id.btn_10, R.id.btn_11,
-            R.id.btn_12, R.id.btn_13, R.id.btn_14, R.id.btn_15,
-        )
-
         fun requestUpdate(context: Context) {
             val mgr = AppWidgetManager.getInstance(context)
             val ids = mgr.getAppWidgetIds(
@@ -54,35 +50,45 @@ class ControlWidgetProvider : AppWidgetProvider() {
             context.sendBroadcast(intent)
         }
 
-        private fun buildViews(context: Context, actions: List<ControlAction>): RemoteViews {
+        private fun buildViews(context: Context, appWidgetId: Int, empty: Boolean): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_control)
             val openApp = PendingIntent.getActivity(
                 context,
                 0,
-                Intent(context, ru.control.android.MainActivity::class.java),
+                Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             views.setOnClickPendingIntent(R.id.widget_title, openApp)
 
-            SLOT_IDS.forEachIndexed { index, viewId ->
-                if (index < actions.size) {
-                    val action = actions[index]
-                    views.setViewVisibility(viewId, View.VISIBLE)
-                    views.setTextViewText(viewId, action.label)
-                    val pi = PendingIntent.getBroadcast(
-                        context,
-                        action.ordinal + 100,
-                        Intent(context, WidgetActionReceiver::class.java).apply {
-                            this.action = WidgetActionReceiver.ACTION_RUN
-                            putExtra(WidgetActionReceiver.EXTRA_ACTION_ID, action.id)
-                        },
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                    )
-                    views.setOnClickPendingIntent(viewId, pi)
-                } else {
-                    views.setViewVisibility(viewId, View.GONE)
-                }
+            if (empty) {
+                views.setViewVisibility(R.id.widget_list, View.GONE)
+                views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
+                return views
             }
+
+            views.setViewVisibility(R.id.widget_list, View.VISIBLE)
+            views.setViewVisibility(R.id.widget_empty, View.GONE)
+
+            val serviceIntent = Intent(context, ControlWidgetService::class.java).apply {
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME))
+            }
+            views.setRemoteAdapter(R.id.widget_list, serviceIntent)
+            views.setEmptyView(R.id.widget_list, R.id.widget_empty)
+
+            val templateFlags = PendingIntent.FLAG_UPDATE_CURRENT or
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    PendingIntent.FLAG_MUTABLE
+                } else {
+                    0
+                }
+            val template = PendingIntent.getActivity(
+                context,
+                appWidgetId,
+                Intent(context, ConfirmActionActivity::class.java),
+                templateFlags,
+            )
+            views.setPendingIntentTemplate(R.id.widget_list, template)
             return views
         }
     }
