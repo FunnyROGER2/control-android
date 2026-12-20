@@ -22,7 +22,7 @@ object WidgetPresentation {
             ControlAction.XRAY_APPLY_FR -> {
                 val on = status.xrayProfile.equals("fr", ignoreCase = true)
                 WidgetSlotPresentation(
-                    label = (if (on) "● " else "○ ") + "FR",
+                    label = (if (on) "* " else "- ") + "FR",
                     action = action,
                     highlighted = on,
                     treatAsOn = on,
@@ -31,7 +31,7 @@ object WidgetPresentation {
             ControlAction.XRAY_APPLY_IPH -> {
                 val on = status.xrayProfile.equals("iph", ignoreCase = true)
                 WidgetSlotPresentation(
-                    label = (if (on) "● " else "○ ") + "IPH",
+                    label = (if (on) "* " else "- ") + "IPH",
                     action = action,
                     highlighted = on,
                     treatAsOn = on,
@@ -85,7 +85,7 @@ object WidgetPresentation {
             ControlAction.BRIDGE_SAFE -> {
                 val on = status.bridgeMode == "safe"
                 WidgetSlotPresentation(
-                    label = (if (on) "● " else "○ ") + "Bridge Safe",
+                    label = (if (on) "* " else "- ") + "Bridge Safe",
                     action = action,
                     highlighted = on,
                     treatAsOn = on,
@@ -94,7 +94,7 @@ object WidgetPresentation {
             ControlAction.BRIDGE_RESTORE -> {
                 val on = status.bridgeMode == "restore"
                 WidgetSlotPresentation(
-                    label = (if (on) "● " else "○ ") + "Bridge Restore",
+                    label = (if (on) "* " else "- ") + "Bridge Restore",
                     action = action,
                     highlighted = on,
                     treatAsOn = on,
@@ -124,7 +124,7 @@ object WidgetPresentation {
         if (onlySelf) {
             val next = if (running) peer else self
             return WidgetSlotPresentation(
-                label = if (running) "■ $title Выкл" else "▶ $title Вкл",
+                label = if (running) "[ ] $title Выкл" else "[>] $title Вкл",
                 action = next,
                 highlighted = true,
                 treatAsOn = running,
@@ -140,10 +140,10 @@ object WidgetPresentation {
     }
 
     private fun glyph(kind: ActionKind): String = when (kind) {
-        ActionKind.START -> "▶ "
-        ActionKind.STOP -> "■ "
-        ActionKind.RESTART -> "↻ "
-        ActionKind.APPLY -> "✓ "
-        ActionKind.OTHER -> "• "
+        ActionKind.START -> "> "
+        ActionKind.STOP -> "[] "
+        ActionKind.RESTART -> "R "
+        ActionKind.APPLY -> "ok "
+        ActionKind.OTHER -> "- "
     }
 }

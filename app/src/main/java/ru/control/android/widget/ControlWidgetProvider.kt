@@ -92,7 +92,11 @@ class ControlWidgetProvider : AppWidgetProvider() {
             status: ControlStatus,
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_control)
-            views.setTextViewText(R.id.widget_status, status.summaryLine())
+            val title = context.getString(R.string.widget_title)
+            views.setTextViewText(
+                R.id.widget_title,
+                "$title\n${status.summaryLine()}",
+            )
 
             views.setOnClickPendingIntent(
                 R.id.widget_title,
@@ -100,17 +104,6 @@ class ControlWidgetProvider : AppWidgetProvider() {
                     context,
                     0,
                     Intent(context, MainActivity::class.java),
-                    pendingFlags(),
-                ),
-            )
-            views.setOnClickPendingIntent(
-                R.id.widget_refresh,
-                PendingIntent.getBroadcast(
-                    context,
-                    1,
-                    Intent(context, WidgetRefreshReceiver::class.java).apply {
-                        action = WidgetRefreshReceiver.ACTION_REFRESH
-                    },
                     pendingFlags(),
                 ),
             )
