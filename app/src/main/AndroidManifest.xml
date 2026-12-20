@@ -33,6 +33,14 @@
             android:theme="@style/Theme.Control.ConfirmDialog" />
 
         <receiver
+            android:name=".widget.WidgetRefreshReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="ru.control.android.widget.REFRESH" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".widget.ControlWidgetProvider"
             android:exported="true"
             android:label="@string/widget_title">

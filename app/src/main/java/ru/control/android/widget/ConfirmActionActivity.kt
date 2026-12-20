@@ -49,6 +49,7 @@ class ConfirmActionActivity : ComponentActivity() {
                     else "Ошибка: ${result.message}",
                     Toast.LENGTH_SHORT,
                 ).show()
+                ControlWidgetProvider.requestUpdate(applicationContext)
                 finish()
             }
         }

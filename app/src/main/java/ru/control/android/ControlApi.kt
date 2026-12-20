@@ -28,6 +28,50 @@ class ControlApi(
 
     private fun normalizeBase(url: String): String = url.trim().trimEnd('/')
 
+    suspend fun fetchStatus(): ControlStatus = withContext(Dispatchers.IO) {
+        val base = normalizeBase(baseUrlProvider())
+        if (base.isEmpty()) return@withContext ControlStatus.unavailable
+        try {
+            val xray = getJson("$base/api/xray") ?: return@withContext ControlStatus.unavailable
+            val nfq = getJson("$base/api/nfqws") ?: return@withContext ControlStatus.unavailable
+            val bridge = getJson("$base/api/bridge") ?: return@withContext ControlStatus.unavailable
+            val profile = xray.optString("active").ifBlank { null }
+            val xrayRunning = xray.optJSONObject("xkeen")?.optBoolean("running") == true
+            var nfqws = false
+            var lighttpd = false
+            val units = nfq.optJSONArray("units")
+            if (units != null) {
+                for (i in 0 until units.length()) {
+                    val u = units.optJSONObject(i) ?: continue
+                    when (u.optString("id")) {
+                        "nfqws" -> nfqws = u.optBoolean("running")
+                        "lighttpd" -> lighttpd = u.optBoolean("running")
+                    }
+                }
+            }
+            ControlStatus(
+                reachable = true,
+                xrayProfile = profile,
+                xrayRunning = xrayRunning,
+                nfqwsRunning = nfqws,
+                lighttpdRunning = lighttpd,
+                bridgeMode = bridge.optString("mode").ifBlank { null },
+            )
+        } catch (_: Exception) {
+            ControlStatus.unavailable
+        }
+    }
+
+    private fun getJson(url: String): JSONObject? {
+        val req = Request.Builder().url(url).get().build()
+        client.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) return null
+            val text = resp.body?.string().orEmpty()
+            if (text.isBlank()) return null
+            return JSONObject(text)
+        }
+    }
+
     suspend fun health(): ApiResult = withContext(Dispatchers.IO) {
         val base = normalizeBase(baseUrlProvider())
         if (base.isEmpty()) {

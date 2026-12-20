@@ -7,15 +7,42 @@
     android:orientation="vertical"
     android:padding="8dp">
 
-    <TextView
-        android:id="@+id/widget_title"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingBottom="6dp"
-        android:text="@string/widget_title"
-        android:textColor="#FFFFFF"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/widget_title"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_refresh"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingStart="8dp"
+            android:paddingEnd="4dp"
+            android:text="↻"
+            android:textColor="#CCFFFFFF"
+            android:textSize="18sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:paddingBottom="4dp"
+        android:textColor="#B3FFFFFF"
+        android:textSize="10sp" />
 
     <TextView
         android:id="@+id/widget_empty"
@@ -28,83 +55,28 @@
         android:textSize="12sp"
         android:visibility="gone" />
 
-    <Button
-        android:id="@+id/btn_0"
-        style="@style/WidgetBtn"
-        android:text="0" />
+    <LinearLayout
+        android:id="@+id/widget_buttons"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
 
-    <Button
-        android:id="@+id/btn_1"
-        style="@style/WidgetBtn"
-        android:text="1" />
-
-    <Button
-        android:id="@+id/btn_2"
-        style="@style/WidgetBtn"
-        android:text="2" />
-
-    <Button
-        android:id="@+id/btn_3"
-        style="@style/WidgetBtn"
-        android:text="3" />
-
-    <Button
-        android:id="@+id/btn_4"
-        style="@style/WidgetBtn"
-        android:text="4" />
-
-    <Button
-        android:id="@+id/btn_5"
-        style="@style/WidgetBtn"
-        android:text="5" />
-
-    <Button
-        android:id="@+id/btn_6"
-        style="@style/WidgetBtn"
-        android:text="6" />
-
-    <Button
-        android:id="@+id/btn_7"
-        style="@style/WidgetBtn"
-        android:text="7" />
-
-    <Button
-        android:id="@+id/btn_8"
-        style="@style/WidgetBtn"
-        android:text="8" />
-
-    <Button
-        android:id="@+id/btn_9"
-        style="@style/WidgetBtn"
-        android:text="9" />
-
-    <Button
-        android:id="@+id/btn_10"
-        style="@style/WidgetBtn"
-        android:text="10" />
-
-    <Button
-        android:id="@+id/btn_11"
-        style="@style/WidgetBtn"
-        android:text="11" />
-
-    <Button
-        android:id="@+id/btn_12"
-        style="@style/WidgetBtn"
-        android:text="12" />
-
-    <Button
-        android:id="@+id/btn_13"
-        style="@style/WidgetBtn"
-        android:text="13" />
-
-    <Button
-        android:id="@+id/btn_14"
-        style="@style/WidgetBtn"
-        android:text="14" />
-
-    <Button
-        android:id="@+id/btn_15"
-        style="@style/WidgetBtn"
-        android:text="15" />
+        <Button android:id="@+id/btn_0" style="@style/WidgetBtn" android:text="0" />
+        <Button android:id="@+id/btn_1" style="@style/WidgetBtn" android:text="1" />
+        <Button android:id="@+id/btn_2" style="@style/WidgetBtn" android:text="2" />
+        <Button android:id="@+id/btn_3" style="@style/WidgetBtn" android:text="3" />
+        <Button android:id="@+id/btn_4" style="@style/WidgetBtn" android:text="4" />
+        <Button android:id="@+id/btn_5" style="@style/WidgetBtn" android:text="5" />
+        <Button android:id="@+id/btn_6" style="@style/WidgetBtn" android:text="6" />
+        <Button android:id="@+id/btn_7" style="@style/WidgetBtn" android:text="7" />
+        <Button android:id="@+id/btn_8" style="@style/WidgetBtn" android:text="8" />
+        <Button android:id="@+id/btn_9" style="@style/WidgetBtn" android:text="9" />
+        <Button android:id="@+id/btn_10" style="@style/WidgetBtn" android:text="10" />
+        <Button android:id="@+id/btn_11" style="@style/WidgetBtn" android:text="11" />
+        <Button android:id="@+id/btn_12" style="@style/WidgetBtn" android:text="12" />
+        <Button android:id="@+id/btn_13" style="@style/WidgetBtn" android:text="13" />
+        <Button android:id="@+id/btn_14" style="@style/WidgetBtn" android:text="14" />
+        <Button android:id="@+id/btn_15" style="@style/WidgetBtn" android:text="15" />
+    </LinearLayout>
 </LinearLayout>
