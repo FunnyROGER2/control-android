@@ -21,9 +21,7 @@ import ru.control.android.MainActivity
 import ru.control.android.R
 import ru.control.android.WidgetPresentation
 
-/**
- * Static RemoteViews buttons in a ScrollView (API 31+ launchers scroll reliably).
- */
+/** Static RemoteViews only — no ScrollView / ListView (breaks on many launchers). */
 class ControlWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(
         context: Context,
@@ -119,13 +117,11 @@ class ControlWidgetProvider : AppWidgetProvider() {
 
             if (actions.isEmpty()) {
                 views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
-                setButtonsContainerVisible(views, false)
                 SLOT_IDS.forEach { views.setViewVisibility(it, View.GONE) }
                 return views
             }
 
             views.setViewVisibility(R.id.widget_empty, View.GONE)
-            setButtonsContainerVisible(views, true)
 
             SLOT_IDS.forEachIndexed { index, viewId ->
                 if (index < actions.size) {
@@ -155,15 +151,6 @@ class ControlWidgetProvider : AppWidgetProvider() {
                 }
             }
             return views
-        }
-
-        private fun setButtonsContainerVisible(views: RemoteViews, visible: Boolean) {
-            val vis = if (visible) View.VISIBLE else View.GONE
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                views.setViewVisibility(R.id.widget_scroll, vis)
-            } else {
-                views.setViewVisibility(R.id.widget_buttons, vis)
-            }
         }
     }
 }
